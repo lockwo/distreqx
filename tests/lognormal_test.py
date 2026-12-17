@@ -1,4 +1,4 @@
-"""Tests for `log_normal.py`."""
+"""Tests for `_lognormal.py`."""
 
 from unittest import TestCase
 
@@ -24,21 +24,39 @@ class LogNormalTest(TestCase):
 
     @parameterized.expand(
         [
-            ("1d std normal params", (jnp.array(0), jnp.array(1))),
+            ("1d std normal params", (jnp.array(0.0), jnp.array(1.0))),
             ("2d std normal params", (jnp.zeros(2), jnp.ones(2))),
             ("rank 2 std normal params", (jnp.zeros((3, 2)), jnp.ones((3, 2)))),
         ]
     )
     def test_sample_shape(self, name, distr_params):
-        distr_params = (
-            jnp.asarray(distr_params[0], dtype=jnp.float32),
-            jnp.asarray(distr_params[1], dtype=jnp.float32),
-        )
         key = jax.random.key(0)
         self.assertEqual(
             distr_params[0].shape,
             LogNormal(distr_params[0], distr_params[1]).sample(key).shape,
         )
+
+    @parameterized.expand(
+        [
+            ("scalar_loc", 0, jnp.ones(3), (3,)),
+            ("scalar_scale", jnp.zeros(3), 1, (3,)),
+            ("broadcast_axes", jnp.zeros((2, 1)), jnp.ones((1, 3)), (2, 3)),
+            ("broadcast_ranks", jnp.zeros((2, 1)), jnp.ones(3), (2, 3)),
+        ]
+    )
+    def test_broadcast_parameters(self, name, loc, scale, shape):
+        key = jax.random.key(0)
+        dist = LogNormal(loc, scale)
+        expanded = LogNormal(
+            jnp.broadcast_to(loc, shape), jnp.broadcast_to(scale, shape)
+        )
+        sample, log_prob = dist.sample_and_log_prob(key)
+
+        self.assertEqual(dist.event_shape, shape)
+        np.testing.assert_array_equal(dist.sample(key), expanded.sample(key))
+        np.testing.assert_array_equal(sample, expanded.sample(key))
+        np.testing.assert_allclose(log_prob, expanded.log_prob(sample), rtol=1e-6)
+        np.testing.assert_array_equal(dist.median(), expanded.median())
 
     @parameterized.expand(
         [

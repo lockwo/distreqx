@@ -2,9 +2,10 @@
 
 import math
 
+import equinox as eqx
 import jax
 import jax.numpy as jnp
-from jaxtyping import Array, Key
+from jaxtyping import Array, Float, Key
 
 from ._distribution import AbstractProbDistribution
 
@@ -12,29 +13,21 @@ _half_log2pi = 0.5 * math.log(2 * math.pi)
 
 
 class LogNormal(AbstractProbDistribution):
+    """LogNormal distribution with Normal parameters.
+
+    **Arguments:**
+
+    - `loc`: Mean of the underlying Normal distribution.
+    - `scale`: Standard deviation of the underlying Normal distribution.
     """
-    LogNormal distribution parameterized by
-    `loc` and `scale` of the underlying Normal.
-    """
 
-    loc: Array
-    scale: Array
-
-    def __init__(self, loc: Array, scale: Array):
-        """Initializes a LogNormal distribution.
-
-        **Arguments:**
-
-        - `loc`: Mean of the underlying Normal distribution.
-        - `scale`: Standard deviation of the underlying Normal distribution.
-        """
-        self.loc = jnp.array(loc)
-        self.scale = jnp.array(scale)
+    loc: Float[Array, "..."] = eqx.field(converter=jnp.asarray)
+    scale: Float[Array, "..."] = eqx.field(converter=jnp.asarray)
 
     @property
     def event_shape(self) -> tuple[int, ...]:
         """Shape of event of distribution samples."""
-        return self.loc.shape
+        return jnp.broadcast_shapes(self.loc.shape, self.scale.shape)
 
     @property
     def support(self) -> tuple[Array, Array]:
@@ -122,7 +115,7 @@ class LogNormal(AbstractProbDistribution):
 
     def median(self) -> Array:
         """Calculates the median."""
-        return jnp.exp(self.loc)
+        return jnp.broadcast_to(jnp.exp(self.loc), self.event_shape)
 
     def kl_divergence(self, other_dist, **kwargs) -> Array:
         """Calculates the KL divergence to another distribution.
