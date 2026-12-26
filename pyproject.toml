@@ -3,7 +3,7 @@ name = "distreqx"
 version = "0.0.4"
 description = "Lightweight JAX library of probability distributions and bijectors."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {file = "LICENSE"}
 authors = [
   {name = "lockwo"},
@@ -40,6 +40,7 @@ test = [
   "jax[cpu]",
   "parameterized",
   "pytest",
+  "scipy",
 ]
 docs = [
   "griffe==1.7.3",
